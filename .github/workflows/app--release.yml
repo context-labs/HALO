@@ -17,7 +17,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 env:
   HALO_RELEASE_BASE_URL: https://inference.net/halo/releases
@@ -40,8 +39,10 @@ jobs:
       ELECTROBUN_APPLEIDPASS: ${{ secrets.ELECTROBUN_APPLEIDPASS }}
       ELECTROBUN_TEAMID: ${{ secrets.ELECTROBUN_TEAMID }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: latest
       - name: Validate macOS signing inputs
@@ -162,7 +163,7 @@ jobs:
           spctl --assess --type open --context context:primary-signature --verbose=4 "$dmg_path"
           xcrun stapler validate "$dmg_path"
       - name: Upload macOS artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: halo-macos-arm64-artifacts
           path: app/artifacts/*
@@ -179,8 +180,10 @@ jobs:
       HALO_RELEASE_CHANNEL: ${{ github.event.inputs.channel || 'stable' }}
       HALO_ELECTROBUN_TARGETS: linux-x64
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: latest
       - name: Confirm x64 runner
@@ -204,7 +207,7 @@ jobs:
             bun run build:canary
           fi
       - name: Upload Linux artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: halo-linux-x64-artifacts
           path: app/artifacts/*
@@ -213,6 +216,9 @@ jobs:
   package-release:
     name: Manifest, checksums, signature, publish
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     needs:
       - build-macos-arm64
       - build-linux-x64
@@ -223,11 +229,13 @@ jobs:
       HALO_RELEASE_ACCESS_KEY_ID: ${{ secrets.HALO_RELEASE_ACCESS_KEY_ID }}
       HALO_RELEASE_SECRET_ACCESS_KEY: ${{ secrets.HALO_RELEASE_SECRET_ACCESS_KEY }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: latest
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: app/downloaded-artifacts
       - name: Flatten artifacts
@@ -244,14 +252,14 @@ jobs:
             --channel "$HALO_RELEASE_CHANNEL" \
             --artifacts-dir artifacts
       - name: Install cosign
-        uses: sigstore/cosign-installer@v3
+        uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3
       - name: Sign checksums
         run: |
           cosign sign-blob --yes \
             --bundle artifacts/SHA256SUMS.sigstore.json \
             artifacts/SHA256SUMS
       - name: Upload combined release artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: halo-release-${{ env.HALO_RELEASE_CHANNEL }}
           path: app/artifacts/*
@@ -298,7 +306,7 @@ jobs:
       run:
         working-directory: .
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: halo-release-${{ github.event.inputs.channel || 'stable' }}
           path: artifacts
