@@ -34,7 +34,7 @@ permissions:
 jobs:
   lint-format-typecheck:
     name: Lint, Format & Typecheck
-    runs-on: depot-ubuntu-latest
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code

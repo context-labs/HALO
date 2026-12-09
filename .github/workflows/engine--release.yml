@@ -67,7 +67,7 @@ jobs:
       - integration-tests
       - integration-tests-live
       - e2e-tests
-    runs-on: depot-ubuntu-latest
+    runs-on: ubuntu-latest
     outputs:
       new_version: ${{ steps.bump.outputs.new_version }}
     steps:
@@ -108,7 +108,7 @@ jobs:
   build:
     name: Build
     needs: [bump-version]
-    runs-on: depot-ubuntu-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -143,7 +143,7 @@ jobs:
     name: Publish to PyPI
     needs: [bump-version, build]
     if: ${{ inputs.dry_run == false }}
-    runs-on: depot-ubuntu-latest
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
@@ -177,7 +177,7 @@ jobs:
     name: Tag & Push Version Bump
     needs: [bump-version, publish]
     if: ${{ inputs.dry_run == false }}
-    runs-on: depot-ubuntu-latest
+    runs-on: ubuntu-latest
     permissions:
       contents: write
       id-token: write # Required for OIDC-based Infisical auth
@@ -235,7 +235,7 @@ jobs:
       - publish
       - tag-and-push
     if: always()
-    runs-on: depot-ubuntu-latest
+    runs-on: ubuntu-latest
     steps:
       - name: Generate summary
         env:
