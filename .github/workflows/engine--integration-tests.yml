@@ -36,7 +36,7 @@ permissions:
 jobs:
   integration-tests:
     name: Integration Tests
-    runs-on: depot-ubuntu-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 15
 
     steps:

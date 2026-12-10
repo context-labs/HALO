@@ -38,7 +38,7 @@ permissions:
 jobs:
   e2e-tests:
     name: E2E Tests
-    runs-on: depot-ubuntu-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     # Fork PRs do not receive org secrets. Succeed (don't skip) so the required
     # check stays green; live E2E still runs on same-repo PRs, workflow_dispatch,
