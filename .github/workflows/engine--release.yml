@@ -29,9 +29,7 @@ env:
   INFISICAL_IDENTITY_ID: "dc1d9282-7640-471d-bc3e-926297a5ef85" # halo-github-ci
 
 permissions:
-  contents: write # tag-and-push pushes the version commit + tag
-  checks: write # called workflows publish JUnit reports via checks API
-  id-token: write # Required for OIDC-based Infisical auth and PyPI trusted publishing
+  contents: read
 
 jobs:
   lint-format-typecheck:
@@ -41,21 +39,33 @@ jobs:
 
   unit-tests:
     name: Unit Tests
+    permissions:
+      contents: read
+      checks: write
     uses: ./.github/workflows/engine--unit-tests.yml
     secrets: inherit
 
   integration-tests:
     name: Integration Tests
+    permissions:
+      contents: read
+      checks: write
     uses: ./.github/workflows/engine--integration-tests.yml
     secrets: inherit
 
   integration-tests-live:
     name: Integration Tests (Live)
+    permissions:
+      contents: read
+      checks: write
     uses: ./.github/workflows/engine--integration-tests-live.yml
     secrets: inherit
 
   e2e-tests:
     name: E2E Tests
+    permissions:
+      contents: read
+      checks: write
     uses: ./.github/workflows/engine--e2e-tests.yml
     secrets: inherit
 
@@ -71,23 +81,27 @@ jobs:
     outputs:
       new_version: ${{ steps.bump.outputs.new_version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v4
+        uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a # v4
         with:
           enable-cache: true
           cache-dependency-glob: "uv.lock"
 
       - name: Bump engine version
         id: bump
+        env:
+          SEMVER_ACTION: ${{ inputs.semver_action }}
         run: |
-          NEW_VERSION=$(uv version --bump "${{ inputs.semver_action }}" --short --no-sync)
+          NEW_VERSION=$(uv version --bump "$SEMVER_ACTION" --short --no-sync)
           echo "Bumped engine version to ${NEW_VERSION}"
           echo "new_version=${NEW_VERSION}" >> "$GITHUB_OUTPUT"
           # Refresh uv.lock so the version inside it matches the bumped
@@ -97,7 +111,7 @@ jobs:
           uv lock
 
       - name: Upload bumped manifests
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: engine-release-manifests
           path: |
@@ -110,21 +124,23 @@ jobs:
     needs: [bump-version]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Download bumped manifests
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: engine-release-manifests
           path: .
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v4
+        uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a # v4
         with:
           enable-cache: true
           cache-dependency-glob: "uv.lock"
@@ -133,7 +149,7 @@ jobs:
         run: uv build
 
       - name: Upload distribution artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: halo-engine-dist
           path: dist/*
@@ -151,21 +167,23 @@ jobs:
       name: pypi
       url: https://pypi.org/project/halo-engine/${{ needs.bump-version.outputs.new_version }}/
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v4
+        uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a # v4
         with:
           enable-cache: true
           cache-dependency-glob: "uv.lock"
 
       - name: Download distribution artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: halo-engine-dist
           path: dist
@@ -179,11 +197,11 @@ jobs:
     if: ${{ inputs.dry_run == false }}
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
       id-token: write # Required for OIDC-based Infisical auth
     steps:
       - name: Load Infisical secrets
-        uses: Infisical/secrets-action@v1.0.15
+        uses: Infisical/secrets-action@8802effbe453d0576cd923567dcc2c97a1f54058 # v1.0.15
         with:
           method: "oidc"
           identity-id: ${{ env.INFISICAL_IDENTITY_ID }}
@@ -193,19 +211,19 @@ jobs:
           include-imports: true
 
       - name: Mint CI Bot token
-        uses: actions/create-github-app-token@v1
+        uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1
         id: app-token
         with:
           app-id: ${{ env.CI_BOT_GITHUB_APP_ID }}
           private-key: ${{ env.CI_BOT_GITHUB_APP_PRIVATE_KEY }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           token: ${{ steps.app-token.outputs.token }}
 
       - name: Download bumped manifests
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: engine-release-manifests
           path: .
